@@ -23,3 +23,33 @@ test('legacy idle does not show stale live rates', () => { const s=parseMetrics(
 test('legacy aggregate is not attributed to multi-GPU or unknown count', () => { for(const count of [2,undefined]) assert.deepEqual(parseMetrics({...legacy,hardware_static:{gpu_count:count}}).devices,[]) })
 test('explicit legacy endpoint chooses inference credential and parser', async()=>{ const o=remoteOptions({source:'strata',endpoint:'http://127.0.0.1:18080/metrics'},{}); assert.equal(o.keyEnv,'STRATA_API_KEY'); const r=await collectStrata(o,undefined,async(url,init)=>{assert.equal(url,o.endpoint);assert.equal(init.headers.Authorization,'Bearer fixture-key');return json(legacy)},{STRATA_API_KEY:'fixture-key'}); assert.equal(r.snapshot.cpu,58.7) })
 test('legacy invalid payload and v1 schema cannot masquerade as metrics',()=>{assert.throws(()=>parseMetrics({}));assert.throws(()=>parseMetrics({...legacy,schema_version:1}));assert.equal(parseMetrics({...legacy,hardware:{cpu:101}}).cpu,null)})
+
+test('last completed request statistics are distinct from prompt reuse', () => {
+  const s = parseMetrics({ ...legacy, requests: [
+    { time: 4, finish: 'stop', hit_rate: 0.911, drafts_offered: 100, drafts_accepted: 69 },
+    { time: 3, finish: 'stop', hit_rate: 0.5, drafts_offered: 10, drafts_accepted: 5 },
+  ] })
+  assert.equal(s.expertHit, 91.10000000000001)
+  assert.equal(s.draftAccept, 69)
+  assert.equal(s.reused, 199000)
+})
+
+test('missing or inconsistent completed request statistics remain unknown', () => {
+  const s = parseMetrics({ ...legacy, requests: [{ time: 4, finish: 'stop', hit_rate: 2, drafts_offered: 5, drafts_accepted: 6 }] })
+  assert.equal(s.expertHit, null)
+  assert.equal(s.draftAccept, null)
+})
+
+test('can read the existing OpenCode credential without leaking it', async () => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const dir = await mkdtemp(join(tmpdir(), 'strata-test-'))
+  try {
+    const path = join(dir, 'config.json')
+    await writeFile(path, JSON.stringify({ providers: { strata: { settings: { apiKey: 'fixture-only' } } } }), { mode: 0o600 })
+    const opts = remoteOptions({source:'strata',endpoint:'http://127.0.0.1:18080/metrics',keyConfig:path},{})
+    const result = await collectStrata(opts, undefined, async (_, init) => { assert.equal(init.headers.Authorization,'Bearer fixture-only'); return json(legacy) }, {})
+    assert.equal(result.status, 'Online')
+  } finally { await rm(dir, {recursive:true,force:true}) }
+})

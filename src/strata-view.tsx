@@ -19,7 +19,7 @@ export function StrataView(props: { theme: unknown; result: () => Result }) {
   }
   return <box border borderStyle="rounded" borderColor={c().border} paddingX={1} gap={0}>
     <text fg={c().base}><b>Strata · remote</b></text>
-    <text fg={props.result().snapshot ? c().success : c().warning}>{props.result().status}</text>
+    <text fg={props.result().snapshot ? c().success : c().warning}>{props.result().status}{props.result().snapshot?.state ? ` · ${props.result().snapshot?.state}` : ""}</text>
     <Show when={props.result().snapshot}>{(s) => <>
       <text fg={c().muted}>{(s().model || 'Model —').slice(0, 27)}</text>
       <text fg={c().muted}>Model {s().loaded === null ? '—' : s().loaded ? 'loaded' : 'not loaded'} · {tokenCount(s().context)} max</text>
@@ -43,7 +43,10 @@ export function StrataView(props: { theme: unknown; result: () => Result }) {
       <Show when={s().phase}><text fg={c().muted}>{s().phase}</text></Show>
       <text fg={c().base}>Decode  {fmt(s().decode, 1)} t/s</text>
       <text fg={c().base}>Prefill {fmt(s().prefill, 1)} t/s</text>
-      <text fg={c().muted}>Active {fmt(s().active)} · Queue {fmt(s().queued)}</text>
+      <text fg={c().muted}>Queue {fmt(s().queued)}</text>
+      <text fg={c().muted}>Last expert hit {fmt(s().expertHit, 1)}%</text>
+      <text fg={c().muted}>Last draft accept {fmt(s().draftAccept, 1)}%</text>
+      <text fg={c().muted}>{s().drafting || "Draft —"} · HIP {s().version || "—"}</text>
     </>}</Show>
   </box>
 }

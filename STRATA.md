@@ -51,3 +51,9 @@ Tests use synthetic telemetry; live TUI and server integration still require val
 
 Upstream: https://github.com/Caio2a7/opencode-system-monitor (MIT).
 Contract: https://github.com/Niko1221/Strata/blob/v0.2.21/docs/TERMINAL_TELEMETRY_FIELDS.md
+
+### Reusing an existing OpenCode credential
+
+Set `keyConfig` to the absolute path of an owner-readable OpenCode V2 configuration containing `providers.strata.settings.apiKey`. The file is read at each poll and the key is never printed. The environment variable remains the first choice. Restrict the config to mode 0600. A loopback SSH tunnel is still required for unencrypted HTTP.
+
+The `Last expert hit` and `Last draft accept` values refer to the most recent completed request. They are distinct from live prompt reuse. An absent, inconsistent or zero-denominator reading is unavailable, not zero.
