@@ -61,7 +61,7 @@ export function remoteOptions(raw: unknown, env: Record<string, string | undefin
   const keyEnv = typeof opts.keyEnv === 'string' ? opts.keyEnv : metrics ? 'STRATA_API_KEY' : 'STRATA_MONITOR_KEY'
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(keyEnv)) throw new Error('Invalid key environment variable name')
   const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname)
-  if (!(url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) || url.username || url.password || url.search || url.hash || !(url.pathname.endsWith('/v1/telemetry') || metrics)) throw new Error('Use HTTPS or a loopback SSH tunnel ending in /v1/telemetry or /metrics')
+  if (!(url.protocol === 'https:' || (url.protocol === 'http:' && (loopback || opts.allowInsecureHttp === true))) || url.username || url.password || url.search || url.hash || !(url.pathname.endsWith('/v1/telemetry') || metrics)) throw new Error('Use HTTPS, a loopback tunnel, or explicitly enable insecure HTTP; endpoint must be /v1/telemetry or /metrics')
   const refreshMs = num(opts.refreshMs)
   return { endpoint: url.href, keyEnv, keyConfig: typeof opts.keyConfig === 'string' ? opts.keyConfig : undefined, refreshMs: refreshMs === null ? 2000 : Math.max(1000, Math.min(60000, Math.round(refreshMs))) }
 }

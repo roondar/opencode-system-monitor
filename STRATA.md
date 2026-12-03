@@ -32,7 +32,7 @@ Add an entry to ~/.config/opencode/cli.json, retaining your other plugins:
 {"plugins":[{"package":"/absolute/path/to/opencode-system-monitor","options":{"source":"strata","endpoint":"http://127.0.0.1:18080/v1/telemetry","keyEnv":"STRATA_MONITOR_KEY","refreshMs":2000}}]}
 ```
 
-Endpoint defaults to STRATA_TELEMETRY_URL or the loopback URL above. Restart OpenCode and open a session with a visible sidebar. Remote cleartext HTTP, URL credentials, query strings and redirects are rejected. The collector limits responses to 2 MiB and applies a 3-second timeout. Polls do not overlap. HTTP 404 is shown explicitly; no automatic legacy fallback or local metrics substitution.
+Endpoint defaults to STRATA_TELEMETRY_URL or the loopback URL above. Restart OpenCode and open a session with a visible sidebar. Remote cleartext HTTP requires the explicit `allowInsecureHttp: true` option; credentials and metrics then travel unencrypted. URL credentials, query strings and redirects are rejected. The collector limits responses to 2 MiB and applies a 3-second timeout. Polls do not overlap. HTTP 404 is shown explicitly; no automatic legacy fallback or local metrics substitution.
 
 ### Legacy dashboard metrics (CPU and live prompt)
 
@@ -54,6 +54,6 @@ Contract: https://github.com/Niko1221/Strata/blob/v0.2.21/docs/TERMINAL_TELEMETR
 
 ### Reusing an existing OpenCode credential
 
-Set `keyConfig` to the absolute path of an owner-readable OpenCode V2 configuration containing `providers.strata.settings.apiKey`. The file is read at each poll and the key is never printed. The environment variable remains the first choice. Restrict the config to mode 0600. A loopback SSH tunnel is still required for unencrypted HTTP.
+Set `keyConfig` to the absolute path of an owner-readable OpenCode V2 configuration containing `providers.strata.settings.apiKey`. The file is read at each poll and the key is never printed. The environment variable remains the first choice. Restrict the config to mode 0600. Use a loopback SSH tunnel or HTTPS when possible; remote HTTP requires explicit `allowInsecureHttp: true`.
 
 The `Last expert hit` and `Last draft accept` values refer to the most recent completed request. They are distinct from live prompt reuse. An absent, inconsistent or zero-denominator reading is unavailable, not zero.

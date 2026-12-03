@@ -53,3 +53,11 @@ test('can read the existing OpenCode credential without leaking it', async () =>
     assert.equal(result.status, 'Online')
   } finally { await rm(dir, {recursive:true,force:true}) }
 })
+
+
+test('remote HTTP requires an explicit opt-in', () => {
+  const endpoint = 'http://192.168.1.142:8080/metrics'
+  assert.throws(() => remoteOptions({source:'strata',endpoint},{}))
+  assert.equal(remoteOptions({source:'strata',endpoint,allowInsecureHttp:true},{}).endpoint, endpoint)
+  assert.throws(() => remoteOptions({source:'strata',endpoint:'http://user:pass@192.168.1.142:8080/metrics',allowInsecureHttp:true},{}))
+})
