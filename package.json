@@ -40,20 +40,25 @@
     "cross-platform"
   ],
   "exports": {
-    "./tui": "./dist/tui.js"
+    "./tui": "./dist/tui.js",
+    "./gui-experimental": "./desktop/dist/gui-experimental.cjs"
   },
   "files": [
     "dist",
     "LICENSE",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "desktop/dist",
+    "STRATA.md"
   ],
   "scripts": {
     "build": "bun scripts/build.ts",
     "smoke": "bun scripts/smoke.ts",
     "prepack": "bun scripts/build.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "build:gui": "cd desktop && bun run build",
+    "typecheck:gui": "cd desktop && bun run typecheck"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.5.14",

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 export type Metric = number | null
 export type Memory = { used: Metric; total: Metric; percent: Metric }
 export type Device = { index: number; name: string; util: Metric; vram: Memory; temp: Metric; power: Metric }
-export type Snapshot = { state: string; version: string; drafting: string; expertHit: Metric; draftAccept: Metric; source: 'v1' | 'metrics'; cpu: Metric; prompt: Metric; reused: Metric; phase: string; model: string; loaded: boolean | null; context: Metric; ram: Memory; devices: Device[]; decode: Metric; prefill: Metric; active: Metric; queued: Metric }
+export type Snapshot = { state: string; version: string; drafting: string; expertHit: Metric; draftAccept: Metric; source: 'v1' | 'metrics'; cpu: Metric; prompt: Metric; reused: Metric; phase: string; model: string; loaded: boolean | null; context: Metric; ram: Memory; devices: Device[]; decode: Metric; decodeMean: Metric; prefill: Metric; active: Metric; queued: Metric }
 export type Result = { status: string; snapshot: Snapshot | null }
 export type RemoteOptions = { endpoint: string; keyEnv: string; keyConfig?: string; refreshMs: number }
 const MAX_BYTES = 2 * 1024 * 1024
@@ -28,7 +28,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
   const ordered = Array.isArray(selected) && selected.length > 0
     ? [...new Set(selected.slice(0, 16).filter((i): i is number => typeof i === 'number' && Number.isSafeInteger(i) && i >= 0))].map(index => devices.find(d => d.index === index) ?? { index, name: '', util: null, vram: mem(null, null), temp: null, power: null })
     : devices
-  return { state: '', version: '', drafting: '', expertHit: null, draftAccept: null, source: 'v1', cpu: null, prompt: null, reused: null, phase: '', model: label(model.id), loaded: typeof model.loaded === 'boolean' ? model.loaded : null, context: num(model.context), ram: mem(ram.used, ram.total), devices: ordered, decode: num(rates.answer_tok_s), prefill: num(rates.prefill_tok_s), active: num(work.active), queued: num(work.queued) }
+  return { state: '', version: '', drafting: '', expertHit: null, draftAccept: null, source: 'v1', cpu: null, prompt: null, reused: null, phase: '', model: label(model.id), loaded: typeof model.loaded === 'boolean' ? model.loaded : null, context: num(model.context), ram: mem(ram.used, ram.total), devices: ordered, decode: num(rates.answer_tok_s), decodeMean: null, prefill: num(rates.prefill_tok_s), active: num(work.active), queued: num(work.queued) }
 }
 /** The unversioned dashboard payload is distinct from the v1 telemetry contract. */
 export function parseMetrics(raw: unknown): Snapshot {
@@ -49,7 +49,7 @@ export function parseMetrics(raw: unknown): Snapshot {
   return { state: label(live.state, 24), version: label(engine.version, 32), drafting: label(engine.drafting, 32), expertHit, draftAccept, source: 'metrics', cpu: pct(h.cpu), prompt, reused: prompt !== null && reused !== null && reused <= prompt ? reused : null,
     phase: label(live.phase, 24), model: label(engine.model), loaded: generating ? true : null,
     context: num(engine.max_context) ?? num(engine.context), ram: mem(h.ram_used, h.ram_total), devices,
-    decode: generating ? num(live.tok_s) : null, prefill: generating ? num(live.prefill_tok_s_mean) : null,
+    decode: generating ? num(live.tok_s) : null, decodeMean: generating ? num(live.tok_s_mean) : null, prefill: generating ? num(live.prefill_tok_s_mean) : null,
     active: null, queued: num(live.queued) }
 }
 export function remoteOptions(raw: unknown, env: Record<string, string | undefined> = process.env): RemoteOptions | null {

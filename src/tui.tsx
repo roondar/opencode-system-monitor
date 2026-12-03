@@ -4,7 +4,8 @@ import { createCollector } from "./stats/collect"
 import { parseOptions } from "./options"
 import type { SystemStats } from "./types"
 import { MonitorView } from "./view"
-import { collectStrata, remoteOptions } from "./strata"
+import { remoteOptions } from "./strata"
+import { startStrataPolling } from "./strata-poll"
 import type { Result, RemoteOptions } from "./strata"
 import { StrataView } from "./strata-view"
 
@@ -24,21 +25,9 @@ const plugin = {
     if (remote) {
       const config = remote
       const [result, setResult] = createSignal<Result>({ status: "Connecting", snapshot: null })
-      const controller = new AbortController()
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const tick = async () => {
-        try {
-          const next = await collectStrata(config, controller.signal)
-          if (!controller.signal.aborted) setResult(next)
-        } catch {
-          if (!controller.signal.aborted) setResult({ status: "Offline / invalid data", snapshot: null })
-        } finally {
-          if (!controller.signal.aborted) timer = setTimeout(() => { void tick() }, config.refreshMs)
-        }
-      }
+      const stop = startStrataPolling(config, setResult)
       const remove = context.ui.slot({ append: "sidebar.content", render: () => <StrataView theme={context.theme} result={result} /> })
-      void tick()
-      return () => { controller.abort(); if (timer !== undefined) clearTimeout(timer); remove() }
+      return () => { stop(); remove() }
     }
     const options = parseOptions(context.options)
     const collector = createCollector({}, { diskPath: options.diskPath, gpuIndex: options.gpuIndex })

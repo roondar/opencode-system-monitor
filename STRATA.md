@@ -57,3 +57,33 @@ Contract: https://github.com/Niko1221/Strata/blob/v0.2.21/docs/TERMINAL_TELEMETR
 Set `keyConfig` to the absolute path of an owner-readable OpenCode V2 configuration containing `providers.strata.settings.apiKey`. The file is read at each poll and the key is never printed. The environment variable remains the first choice. Restrict the config to mode 0600. Use a loopback SSH tunnel or HTTPS when possible; remote HTTP requires explicit `allowInsecureHttp: true`.
 
 The `Last expert hit` and `Last draft accept` values refer to the most recent completed request. They are distinct from live prompt reuse. An absent, inconsistent or zero-denominator reading is unavailable, not zero.
+
+## OpenCode Rune Desktop (experimental)
+
+The desktop uses its own GUI SDK and does not render the TUI slot. The GUI contributes a pinned Strata tab in the session side region and an optional bottom-of-window status strip. A single main-process collector broadcasts only normalized snapshots through typed IPC, so multiple windows do not create multiple fetch loops. The renderer never receives the API key or raw response. The TUI and desktop share the collector and poll lifecycle; a separate running TUI still polls independently.
+
+Build from the repository root:
+
+```sh
+bun install --frozen-lockfile
+bun run build
+cd desktop
+bun install
+bun run typecheck
+bun run build
+cd ..
+```
+
+The desktop build dependencies are isolated to keep the existing TUI lockfile and build working. The initial desktop dependency resolution must be validated and its generated lockfile committed before release. This source targets the published experimental GUI SDK; confirm the installed Rune and SDK versions before use. Build both artifacts before packaging (no npm publishing is required).
+
+In the global `opencode.json` or `opencode.jsonc` (not just `cli.json`), retain existing entries and add:
+
+```json
+{"plugins":[{"package":"/absolute/path/to/opencode-system-monitor","options":{"source":"strata","endpoint":"http://127.0.0.1:18080/metrics","keyConfig":"/absolute/path/to/opencode.json","refreshMs":2000,"compact":false,"showStatusStrip":true}}]}
+```
+
+Start the SSH tunnel described above or configure a valid HTTPS endpoint. Existing explicit `allowInsecureHttp` behavior is preserved, but not enabled by default. For `keyConfig`, the shared collector currently accepts a plain JSON file with `providers.strata.settings.apiKey`; it does not parse JSONC or resolve secret references. Alternatively supply the appropriate environment variable to the desktop process. No secret belongs in plugin options. The desktop does not automatically infer a provider URL: supply the endpoint explicitly.
+
+In Rune, open a session and its side region, select Strata, or click Strata in the bottom status strip. Compact/detailed modes can be switched in the panel. The strip stays visible while other tabs are selected and may be disabled using `showStatusStrip: false`. CPU and last-request statistics require `/metrics`; unsupported fields remain blank. No server changes are required.
+
+Validation still required: build/typecheck with the installed SDK, verify the registered GUI export and visual panel in Rune, test idle/generation/disconnect and confirm existing TUI behavior. This is not a verified installation on the user's desktop.
