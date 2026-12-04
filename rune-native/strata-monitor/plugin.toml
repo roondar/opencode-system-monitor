@@ -1,0 +1,24 @@
+id = "strata-monitor"
+name = "Strata Monitor"
+version = "0.1.0"
+contract = "1.15"
+description = "Read-only remote Strata hardware and inference telemetry"
+entry = "init.js"
+app = "app.js"
+license = "MIT"
+homepage = "https://github.com/roondar/opencode-system-monitor"
+
+[[stores]]
+name = "endpoint-hint"
+
+[[stores]]
+name = "connection-revision"
+
+[[stores]]
+name = "compact"
+
+[[stores]]
+name = "status-strip"
+
+[[stores]]
+name = "refresh-ms"

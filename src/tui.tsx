@@ -4,6 +4,10 @@ import { createCollector } from "./stats/collect"
 import { parseOptions } from "./options"
 import type { SystemStats } from "./types"
 import { MonitorView } from "./view"
+import { remoteOptions } from "./strata"
+import { startStrataPolling } from "./strata-poll"
+import type { Result, RemoteOptions } from "./strata"
+import { StrataView } from "./strata-view"
 
 const ID = "opencode-system-monitor"
 const EMPTY: SystemStats = { cpu: null, ram: null, disk: null, gpu: null, swap: null }
@@ -13,6 +17,18 @@ const EMPTY: SystemStats = { cpu: null, ram: null, disk: null, gpu: null, swap: 
 const plugin = {
   id: ID,
   setup(context) {
+    // Explicit remote mode; never fall back to local metrics.
+    let remote: RemoteOptions | null
+    try { remote = remoteOptions(context.options) } catch {
+      return context.ui.slot({ append: "sidebar.content", render: () => <StrataView theme={context.theme} result={() => ({ status: "Invalid remote config", snapshot: null })} /> })
+    }
+    if (remote) {
+      const config = remote
+      const [result, setResult] = createSignal<Result>({ status: "Connecting", snapshot: null })
+      const stop = startStrataPolling(config, setResult)
+      const remove = context.ui.slot({ append: "sidebar.content", render: () => <StrataView theme={context.theme} result={result} /> })
+      return () => { stop(); remove() }
+    }
     const options = parseOptions(context.options)
     const collector = createCollector({}, { diskPath: options.diskPath, gpuIndex: options.gpuIndex })
     const [stats, setStats] = createSignal<SystemStats>(EMPTY)
