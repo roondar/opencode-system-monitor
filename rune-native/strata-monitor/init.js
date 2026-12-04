@@ -10,15 +10,17 @@ function ratio(n, total) { return n != null && total != null && total > 0 && n <
 function row(name, value) {
     return ui.row({ w: "full", gap: 8, justify: "between", align: "center" }, [
         ui.text(name, { size: 12, color: "text-weak", shrink: true }),
-        ui.text(value, { size: 12, tabular: true, shrink: true, textAlign: "right" }),
+        ui.text(value, { size: 12, tabular: true, shrink: true, textAlign: "end" }),
     ]);
 }
 function bar(name, value, detail) {
     const children = [row(name, percent(value))];
     if (value != null) {
         const color = value >= 92 ? "status-danger" : value >= 80 ? "status-warning" : "accent";
+        /** @type {`${number}%`} */
+        const width = `${Math.max(0, Math.min(100, value))}%`;
         children.push(ui.box({ w: "full", h: 6, radius: 3, fill: "surface-3", clip: true },
-            [ui.box({ w: String(Math.max(0, Math.min(100, value))) + "%", h: 6, radius: 3, fill: color }, [])]));
+            [ui.box({ w: width, h: 6, radius: 3, fill: color }, [])]));
     }
     if (detail) children.push(ui.text(detail, { color: "text-weak", size: 11, tabular: true }));
     return ui.col({ w: "full", gap: 3 }, children);
@@ -117,7 +119,7 @@ module.exports = plugin.defineWindow((ctx) => {
                 if (!compact.Get()) {
                     work.push(row("Active requests", fmt(s.active)), row("Mean generation", rate(s.decodeMean)), row("Engine version", s.version || "—"), row("Drafting", s.drafting || "—"));
                     if (s.source === "metrics") {
-                        work.push(ui.text("Last completed request", { size: 11, color: "text-weak" }), row("Expert cache hit", percent(s.expertHit)), row("Draft acceptance", percent(s.draftAccept)));
+                        work.push(ui.text("Last completed request", { size: 11, color: "text-weak" }), row("Expert cache hit", percent(s.expertHit)), row("DFlash2 acceptance", percent(s.draftAccept)));
                     }
                 }
                 children.push(section(work));

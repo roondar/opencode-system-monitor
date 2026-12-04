@@ -9,6 +9,7 @@ module.exports = plugin.defineApp((ctx) => {
     const revision = Store.Value("connection-revision", 0);
     const interval = Store.Value("refresh-ms", 2000);
     let disposed = false;
+    let curlSupported;
     state.Set(telemetry.unavailable("Connecting"));
 
     const worker = task.spawn(async () => {
@@ -26,8 +27,18 @@ module.exports = plugin.defineApp((ctx) => {
                     }
                     if (!config) next = telemetry.unavailable(saved ? "Invalid connection" : "Configure Strata");
                     else if (generation === revision.Version()) {
-                        const result = await Process.RunAsync(telemetry.requestSpec(config));
-                        next = telemetry.parseResponse(result, config.metrics);
+                        if (curlSupported === undefined) {
+                            const version = await Process.RunAsync({ program: "curl", args: ["-q", "--version"], timeout: 2 });
+                            curlSupported = telemetry.supportsCurl(version);
+                        }
+                        if (disposed) return;
+                        if (generation === revision.Version()) {
+                            if (!curlSupported) next = telemetry.unavailable("curl 8.4 or newer required");
+                            else {
+                                const result = await Process.RunAsync(telemetry.requestSpec(config));
+                                next = telemetry.parseResponse(result, config.metrics);
+                            }
+                        }
                     }
                 }
             } catch {

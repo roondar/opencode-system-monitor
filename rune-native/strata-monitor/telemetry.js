@@ -62,6 +62,11 @@ function connection(raw){
   return info&&validKey(data.key)&&(!info.insecure||data.allowInsecureHttp===true)?{endpoint:info.endpoint,key:data.key,metrics:info.metrics}:null
 }
 
+function supportsCurl(output) {
+  const match = output && output.ok && /^curl (\d+)\.(\d+)\.\d+\b/.exec(output.stdout);
+  return !!match && (Number(match[1]) > 8 || Number(match[1]) === 8 && Number(match[2]) >= 4);
+}
+
 function requestSpec(config){
   // curl reads headers from stdin; credentials never become command arguments.
   return {program:"curl",args:["-q","--silent","--show-error","--globoff","--noproxy","*","--proto","=http,https","--max-redirs","0","--connect-timeout","2","--max-time","3","--max-filesize","2097152","--request","GET","--header","@-","--write-out","\n%{http_code}\n%{content_type}","--url",config.endpoint],stdin:"Accept: application/json\nAuthorization: Bearer "+config.key+"\n",timeout:4}
@@ -70,7 +75,7 @@ function requestSpec(config){
 function unavailable(status){return {status,snapshot:null}}
 
 function parseResponse(output,metrics){
-  if(!output||!output.ok)return unavailable(output&&output.timedOut?"Timeout":output&&output.code===63?"Response too large":"Offline / transport error");
+  if(!output||!output.ok)return unavailable(output&&(output.timedOut||output.code===28)?"Timeout":output&&output.code===63?"Response too large":"Offline / transport error");
   const stdout=output.stdout;
   if(typeof stdout!=="string"||stdout.length>2097152+512)return unavailable("Response too large");
   const last=stdout.lastIndexOf("\n"),prev=stdout.lastIndexOf("\n",last-1);
@@ -84,4 +89,4 @@ function parseResponse(output,metrics){
   try{return {status:"Online",snapshot:metrics?parseMetrics(JSON.parse(body)):parseSnapshot(JSON.parse(body))}}catch{return unavailable("Offline / invalid data")}
 }
 
-module.exports = { parseMetrics, parseSnapshot, endpointInfo, validKey, connection, requestSpec, unavailable, parseResponse };
+module.exports = { parseMetrics, parseSnapshot, endpointInfo, validKey, connection, supportsCurl, requestSpec, unavailable, parseResponse };

@@ -60,7 +60,7 @@ The `Last expert hit` and `Last draft accept` values refer to the most recent co
 
 ## OpenCode Desktop GUI (experimental)
 
-The Solid/CJS bundle targets the experimental `@opencode/plugin/gui` host. Native Rune `0.0.0-dev-528` ships a separate plugin contract (1.15), exported by `opencode-rune --write-plugin-types <directory>`. Its native plugin entry points use `plugin.toml`, `plugin.defineWindow` and `plugin.defineApp`. The bundled CLI version identifies the SDK dependency used for the CJS build. It does not establish compatibility with the native Rune plugin host. A separate native port is provided under `rune-native/strata-monitor`; it still requires a rendered session test. Do not register the experimental CJS export in native Rune.
+The Solid/CJS bundle targets the experimental `@opencode/plugin/gui` host. Native Rune `0.0.0-dev-528` ships a separate plugin contract (1.15), exported by `opencode-rune --write-plugin-types <directory>`. Its native plugin entry points use `plugin.toml`, `plugin.defineWindow` and `plugin.defineApp`. The bundled CLI version identifies the SDK dependency used for the CJS build. It does not establish compatibility with the native Rune plugin host. The separate native plugin under `rune-native/strata-monitor` has been rendered and tested on Rune `0.0.0-dev-528`. Do not register the experimental CJS export in native Rune.
 
 The desktop uses its own GUI SDK and does not render the TUI slot. The GUI contributes a pinned Strata tab in the session side region and an optional bottom-of-window status strip. A single main-process collector broadcasts only normalized snapshots through typed IPC, so multiple windows do not create multiple fetch loops. The renderer never receives the API key or raw response. The TUI and desktop share the collector and poll lifecycle; a separate running TUI still polls independently.
 
@@ -92,14 +92,14 @@ CI builds and type-checks both targets and checks package export resolution. The
 
 ## Native Rune 0.0.0-dev-528 (contract 1.15)
 
-This is a third target, distinct from the TUI and experimental Solid GUI. The exact [tagged plugin guide](https://github.com/anomalyco/opencode-rune/blob/v0.0.0-dev-528/crates/opencode-plugin-spec/docs/writing-a-plugin.md) describes CommonJS Psychoscript source and a plugin.toml manifest. The native plugin uses the app half to poll once per process, Store.Memory to share only normalized snapshots, and window contributions AddPanel, AddSlot, AddCommand and AddSetting. No bundle or npm dependency is required for this target. It needs curl (8.4+ recommended for a streaming max-filesize bound) and an available OS keyring.
+This is a third target, distinct from the TUI and experimental Solid GUI. The exact [tagged plugin guide](https://github.com/anomalyco/opencode-rune/blob/v0.0.0-dev-528/crates/opencode-plugin-spec/docs/writing-a-plugin.md) describes CommonJS Psychoscript source and a plugin.toml manifest. The native plugin uses the app half to poll once per process, Store.Memory to share only normalized snapshots, and window contributions AddPanel, AddSlot, AddCommand and AddSetting. No bundle or npm dependency is required for this target. It requires curl 8.4 or newer for a streaming response-size bound and an available OS keyring. On Linux, Rune 1.15 uses the `secret-tool` executable (package `libsecret-tools` on Debian and Ubuntu) and an unlocked desktop Secret Service.
 
 ### Trial and installation on Linux
 
 From a clean checkout, first confirm the installed executable's flags with `opencode-rune --help` and export its types with `opencode-rune --write-plugin-types <directory>`. Test the manifest with the documented plugin directory option:
 
 ```sh
-opencode-rune --plugin-dir "$PWD/rune-native/strata-monitor"
+opencode-rune --plugin-dir "$PWD/rune-native/strata-monitor" --plugin-index
 ```
 
 If this build uses a different binary name or flag, follow its own help. Avoid launching a second instance if the current one would intercept the command; stop/restart only Rune, never Strata. After a successful trial, install the plugin folder under the native data directory, backing up any existing same-id folder first:
@@ -109,8 +109,20 @@ target="${XDG_DATA_HOME:-$HOME/.local/share}/rune-opencode/plugins/strata-monito
 test ! -e "$target" && mkdir -p "$target" && cp rune-native/strata-monitor/{plugin.toml,init.js,app.js,telemetry.js} "$target/"
 ```
 
-Approve the plugin trust prompt after checking the source. Use the command palette **Strata: Configure connection** (or Settings › Extensions › Plugins). Enter a HTTPS or loopback tunnel endpoint and paste the appropriate key into the masked prompt. The endpoint and credential are saved together in the plugin's OS keyring; no plaintext fallback or automatic import from OpenCode config. Direct LAN HTTP requires explicit confirmation. No changes to cli.json or opencode.json are needed. Open a session and select **Strata: Open monitor**, or click Strata in the bottom status strip. The side tab is a normal native panel, not guaranteed pinned; the strip remains in window.bottom and can be disabled. The mode toggle and refresh interval are stored by Rune.
+Approve the plugin trust prompt after checking the source. Use the command palette **Strata: Configure connection** (or Settings › Extensions › Plugins). Enter a HTTPS or loopback tunnel endpoint and paste the appropriate key into the masked prompt. The endpoint and credential are saved together in the plugin's OS keyring; no plaintext fallback or automatic import from OpenCode config. Direct LAN HTTP requires explicit confirmation. No changes to `cli.json` or `opencode.json` are needed. Rune stores trust for the installed plugin contents. Approve the prompt in the normal desktop on first launch and after changes to installed files. Open a session and select **Strata: Open monitor**, or click Strata in the bottom status strip. The side tab is a normal native panel, not guaranteed pinned; the strip remains in window.bottom and can be disabled. The mode toggle and refresh interval are stored by Rune.
 
 The native HTTP service in this pinned host follows redirects and allows up to 16 MiB of text; the native adapter instead uses supervised curl with no redirect following, no proxy, default TLS verification, a 3 s transfer timeout and a 2 MiB response limit (curl 8.4+ enforces the limit for unknown lengths). Authorization is supplied via stdin, not process arguments. HTTP failures clear the snapshot. No raw responses, headers, keys or request IDs are published to Store.Memory. The masked configuration handler briefly receives the entered key in the window plugin context to store it; render callbacks never receive it. A separate TUI process can still poll independently.
 
-Run `bun test tests/rune-native.test.mjs` to compare parser output with the TUI and exercise transport handling. The pure native module is a compatibility port, not a Node runtime dependency. Native host typechecking, plugin loading, rendered UI, keyring and live telemetry still require validation on the actual installed Rune 1.15 host. No native installation or production change is claimed.
+Run the native regressions and type-check against the installed Rune declarations:
+
+```sh
+bun test tests/rune-native.test.mjs
+sdk_dir="$(mktemp -d)"
+opencode-rune --write-plugin-types "$sdk_dir"
+cp -R rune-native/strata-monitor "$sdk_dir/"
+bun run tsc -p "$sdk_dir" --checkJs true
+```
+
+The regression suite covers parser parity, masked keyring configuration, HTTP opt-in, transport failures, single-flight polling, stale connection results, disposal and multiple windows. CI runs the same native type check on Linux using the pinned Rune release. The JavaScript deployed in Rune has no Node runtime dependency.
+
+On Rune `0.0.0-dev-528` (Linux), offscreen session renders verified the sidebar, bottom strip, detailed and compact modes, and live authenticated idle metrics. Isolated loopback telemetry exercised generation, authentication denial, connection loss, recovery and hot reload. The production check used read-only requests and did not generate inference traffic.

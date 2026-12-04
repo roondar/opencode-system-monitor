@@ -31,6 +31,19 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
+      - if: runner.os == 'Linux'
+        name: Type-check native Rune plugin against contract 1.15
+        run: |
+          set -euo pipefail
+          sdk="$(mktemp -d)"
+          asset=OpenCode-Rune-0.0.0-dev-528-linux-x64.deb
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/anomalyco/opencode-rune/releases/download/v0.0.0-dev-528/$asset" \
+            --output "$sdk/rune.deb"
+          dpkg-deb --extract "$sdk/rune.deb" "$sdk/rune"
+          "$sdk/rune/usr/bin/opencode-rune" --write-plugin-types "$sdk/types"
+          cp -R rune-native/strata-monitor "$sdk/types/"
+          bun run tsc -p "$sdk/types" --checkJs true
       - run: bun run build
       - run: node --check dist/tui.js
       - run: bun run smoke
