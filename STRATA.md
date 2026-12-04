@@ -68,13 +68,13 @@ Build from the repository root:
 bun install --frozen-lockfile
 bun run build
 cd desktop
-bun install
+bun install --frozen-lockfile
 bun run typecheck
 bun run build
 cd ..
 ```
 
-The desktop build dependencies are isolated to keep the existing TUI lockfile and build working. The initial desktop dependency resolution must be validated and its generated lockfile committed before release. This source targets the published experimental GUI SDK; confirm the installed Rune and SDK versions before use. Build both artifacts before packaging (no npm publishing is required).
+The desktop build dependencies are isolated to keep the existing TUI lockfile and build working. The desktop lockfile pins the dependencies for the experimental GUI SDK `@opencode/plugin@0.0.0-dev-1391`, which matches the CLI bundled with Rune `0.0.0-dev-528` on Linux. The package exports `./gui-experimental` from `desktop/dist/gui-experimental.cjs` and `./tui` from `dist/tui.js`. Build both artifacts before packaging (no npm publishing is required).
 
 In the global `opencode.json` or `opencode.jsonc` (not just `cli.json`), retain existing entries and add:
 
@@ -86,4 +86,4 @@ Start the SSH tunnel described above or configure a valid HTTPS endpoint. Existi
 
 In Rune, open a session and its side region, select Strata, or click Strata in the bottom status strip. Compact/detailed modes can be switched in the panel. The strip stays visible while other tabs are selected and may be disabled using `showStatusStrip: false`. CPU and last-request statistics require `/metrics`; unsupported fields remain blank. No server changes are required.
 
-Validation still required: build/typecheck with the installed SDK, verify the registered GUI export and visual panel in Rune, test idle/generation/disconnect and confirm existing TUI behavior. This is not a verified installation on the user's desktop.
+CI builds and type-checks both targets and checks package export resolution. The synthetic tests cover telemetry normalization, authentication errors, connection errors and single-flight polling. Verify the panel and status strip in the target Rune build with an open session and a reachable Strata endpoint.

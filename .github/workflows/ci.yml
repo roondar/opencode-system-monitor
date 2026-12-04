@@ -34,5 +34,13 @@ jobs:
       - run: bun run build
       - run: node --check dist/tui.js
       - run: bun run smoke
+      - run: bun install --frozen-lockfile
+        working-directory: desktop
+      - run: bun run typecheck
+        working-directory: desktop
+      - run: bun run build
+        working-directory: desktop
+      - run: node --check desktop/dist/gui-experimental.cjs
+      - run: node -e "require.resolve('opencode-system-monitor/tui'); require.resolve('opencode-system-monitor/gui-experimental')"
       - if: runner.os == 'Linux'
         run: npm pack --dry-run

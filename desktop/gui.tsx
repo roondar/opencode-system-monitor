@@ -1,5 +1,5 @@
 import { Plugin, Panel, Slot, MenuItem } from "@opencode/plugin/gui"
-import type { PanelTab } from "@opencode/plugin/gui"
+import type { PanelTab, SessionPanelMenuItem } from "@opencode/plugin/gui"
 import { Monitor } from "./contract"
 import type { MonitorState } from "./contract"
 import { main } from "./main"
@@ -24,7 +24,7 @@ export default Plugin.define({
       list: () => [tab],
       render: () => <DesktopMonitor state={state} compact={ctx.options.compact === true} />,
     })
-    ctx.add(MenuItem, () => ({
+    ctx.add(MenuItem, (): SessionPanelMenuItem => ({
       menu: "session.panel",
       id: "strata",
       title: "Strata monitor",
